@@ -367,6 +367,29 @@ class _DetailsScreenState extends State<DetailsScreen> {
 
                   const SizedBox(height: 20),
 
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF22D3EE),
+                        foregroundColor: Colors.black,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      onPressed: () => Navigator.pushNamed(
+                        context,
+                        'movieQrGenerate',
+                        arguments: movie,
+                      ),
+                      icon: const Icon(Icons.qr_code_2_rounded),
+                      label: const Text('Generar QR para recomendar'),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+
                   // ── Sinopsis ──
                   const Text(
                     'SINOPSIS',

@@ -49,6 +49,8 @@
 	<string>La aplicación necesita acceso a tu galería para poder escoger fotos de perfil.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Esta aplicación requiere acceso a la cámara para poder tomar fotos.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>La aplicación necesita tu ubicación para guardar dónde se genera y dónde se lee cada QR.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Esta aplicación requiere acceso al micrófono para grabar videos.</string>
 </dict>

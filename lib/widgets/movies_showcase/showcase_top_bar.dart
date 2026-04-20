@@ -4,10 +4,14 @@ class ShowcaseTopBar extends StatelessWidget {
   const ShowcaseTopBar({
     super.key,
     required this.profileImageFuture,
+    required this.onOpenQrScanner,
+    required this.onOpenQrHistory,
     required this.onLogout,
   });
 
   final Future<String> profileImageFuture;
+  final VoidCallback onOpenQrScanner;
+  final VoidCallback onOpenQrHistory;
   final VoidCallback onLogout;
 
   @override
@@ -17,6 +21,19 @@ class ShowcaseTopBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
+          IconButton(
+            tooltip: 'Leer QR',
+            onPressed: onOpenQrScanner,
+            icon: const Icon(
+              Icons.qr_code_scanner_rounded,
+              color: Colors.white70,
+            ),
+          ),
+          IconButton(
+            tooltip: 'Historial QR',
+            onPressed: onOpenQrHistory,
+            icon: const Icon(Icons.history_rounded, color: Colors.white70),
+          ),
           FutureBuilder<String>(
             future: profileImageFuture,
             builder: (context, snapshot) {
@@ -49,10 +66,7 @@ class ShowcaseTopBar extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           IconButton(
-            icon: const Icon(
-              Icons.logout_rounded,
-              color: Colors.white70,
-            ),
+            icon: const Icon(Icons.logout_rounded, color: Colors.white70),
             onPressed: onLogout,
           ),
         ],

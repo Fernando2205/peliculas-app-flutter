@@ -129,6 +129,9 @@ class _MoviesShowcaseScreenState extends State<MoviesShowcaseScreen> {
           children: [
             ShowcaseTopBar(
               profileImageFuture: _profileImageFuture,
+              onOpenQrScanner: () => Navigator.pushNamed(context, 'qrScanner'),
+              onOpenQrHistory: () =>
+                  Navigator.pushNamed(context, 'qrReadsHistory'),
               onLogout: () async {
                 final authService = Provider.of<AuthService>(
                   context,
