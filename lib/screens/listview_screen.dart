@@ -15,7 +15,6 @@ class ListviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final characterProvider = Provider.of<TheSimpsonsProvider>(context);
-    print(characterProvider.onDisplayCharacter);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Personajes de los Simpsons')),

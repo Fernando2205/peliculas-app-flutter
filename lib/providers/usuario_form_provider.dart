@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 //import 'package:http/http.dart' as http;
 
 class UsuarioFormProvider extends ChangeNotifier {
-  // ignore: unnecessary_new
-  GlobalKey<FormState> formKey = new GlobalKey<FormState>();
+  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
   String correo = '';
   String password = '';
@@ -35,9 +34,6 @@ class UsuarioFormProvider extends ChangeNotifier {
   }
 
   bool isValidForm() {
-    print(
-      'Enviando datos al API: Correo: $correo - Clave: $password - Nombre: $nombre - Img: $img - Rol: $rol',
-    );
     return formKey.currentState?.validate() ?? false;
   }
 }

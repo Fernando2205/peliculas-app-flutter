@@ -1,17 +1,228 @@
-//stle
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_application_peliculas202601/models/models.dart';
 import 'package:flutter_application_peliculas202601/providers/movies_provider.dart';
+import 'package:flutter_application_peliculas202601/services/tmdb_service.dart';
+import 'package:flutter_application_peliculas202601/ui/app_texts.dart';
+import 'package:flutter_application_peliculas202601/widgets/async_state_views.dart';
 
-class DetailsScreen extends StatelessWidget {
+class DetailsScreen extends StatefulWidget {
   const DetailsScreen({super.key});
 
   @override
+  State<DetailsScreen> createState() => _DetailsScreenState();
+}
+
+class _DetailsScreenState extends State<DetailsScreen> {
+  Movie? _movie;
+  Future<CreditsResponse>? _creditsFuture;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Movie) {
+      _movie = args;
+      _creditsFuture = context.read<MoviesProvider>().getCredits(args.id);
+    }
+
+    _initialized = true;
+  }
+
+  String _creditsErrorMessage(Object error) {
+    if (error is TmdbServiceException) return error.message;
+    return 'No se pudo cargar el reparto.';
+  }
+
+  void _retryCredits() {
+    final movie = _movie;
+    if (movie == null) return;
+
+    setState(() {
+      _creditsFuture = context.read<MoviesProvider>().getCredits(movie.id);
+    });
+  }
+
+  Widget _buildCreditsErrorState(Object error) {
+    return AsyncCardState(
+      title: AppTexts.creditsLoadErrorTitle,
+      message: _creditsErrorMessage(error),
+      onRetry: _retryCredits,
+      retryLabel: AppTexts.retry,
+    );
+  }
+
+  Widget _buildCreditsSection() {
+    final future = _creditsFuture;
+    if (future == null) {
+      return const Text(
+        AppTexts.creditsNoData,
+        style: TextStyle(color: Colors.white38),
+      );
+    }
+
+    return FutureBuilder<CreditsResponse>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const AsyncLoadingState(
+            height: 90,
+            indicatorColor: Colors.white24,
+          );
+        }
+
+        if (snapshot.hasError) {
+          return _buildCreditsErrorState(snapshot.error!);
+        }
+
+        if (!snapshot.hasData) {
+          return _buildCreditsErrorState(Exception('Sin datos de reparto.'));
+        }
+
+        final credits = snapshot.data!;
+
+        final directors = credits.crew
+            .where((c) => c.job == 'Director')
+            .toList();
+        final writers = credits.crew
+            .where(
+              (c) =>
+                  c.job == 'Screenplay' ||
+                  c.job == 'Writer' ||
+                  c.job == 'Story',
+            )
+            .toList();
+
+        final displayCast = credits.cast.length > 15
+            ? credits.cast.sublist(0, 15)
+            : credits.cast;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (directors.isNotEmpty || writers.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    if (directors.isNotEmpty)
+                      _CrewRow(
+                        icon: Icons.movie_creation_outlined,
+                        label: directors.length > 1 ? 'DIRECCION' : 'DIRECTOR',
+                        names: directors.map((d) => d.name).join(', '),
+                      ),
+                    if (directors.isNotEmpty && writers.isNotEmpty)
+                      const Divider(color: Colors.white12, height: 20),
+                    if (writers.isNotEmpty)
+                      _CrewRow(
+                        icon: Icons.edit_note_outlined,
+                        label: writers.length > 1 ? 'GUIONISTAS' : 'GUIONISTA',
+                        names: writers.map((w) => w.name).toSet().join(', '),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+            const Text(
+              'REPARTO',
+              style: TextStyle(
+                color: Colors.white38,
+                fontSize: 11,
+                letterSpacing: 2.5,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (displayCast.isEmpty)
+              const Text(
+                AppTexts.castUnavailable,
+                style: TextStyle(color: Colors.white38),
+              )
+            else
+              SizedBox(
+                height: 120,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: displayCast.length,
+                  itemBuilder: (_, i) {
+                    final actor = displayCast[i];
+                    return Container(
+                      width: 72,
+                      margin: const EdgeInsets.only(right: 14),
+                      child: Column(
+                        children: [
+                          CircleAvatar(
+                            radius: 34,
+                            backgroundColor: Colors.white12,
+                            backgroundImage: actor.profilePath != null
+                                ? NetworkImage(
+                                    'https://image.tmdb.org/t/p/w200${actor.profilePath}',
+                                  )
+                                : null,
+                            child: actor.profilePath == null
+                                ? const Icon(
+                                    Icons.person,
+                                    color: Colors.white38,
+                                    size: 30,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            actor.name,
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 10,
+                            ),
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final Movie movie = ModalRoute.of(context)!.settings.arguments as Movie;
-    final moviesProvider = Provider.of<MoviesProvider>(context, listen: false);
+    final movie = _movie;
+    if (!_initialized) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0A0A0F),
+        body: AsyncLoadingState(indicatorColor: Colors.white24),
+      );
+    }
+
+    if (movie == null) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF0A0A0F),
+        body: AsyncCenteredState(
+          message: AppTexts.movieNotFound,
+          icon: Icons.movie_outlined,
+          iconColor: Colors.white54,
+          messageStyle: TextStyle(color: Colors.white70),
+        ),
+      );
+    }
+
     final size = MediaQuery.of(context).size;
 
     return Scaffold(
@@ -202,151 +413,7 @@ class DetailsScreen extends StatelessWidget {
                   const SizedBox(height: 28),
 
                   // ── Equipo creativo + Reparto ──
-                  FutureBuilder<CreditsResponse>(
-                    future: moviesProvider.getCredits(movie.id),
-                    builder: (context, snapshot) {
-                      if (!snapshot.hasData) {
-                        return const SizedBox(
-                          height: 90,
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: Colors.white24,
-                            ),
-                          ),
-                        );
-                      }
-
-                      final credits = snapshot.data!;
-
-                      // Directores
-                      final directors = credits.crew
-                          .where((c) => c.job == 'Director')
-                          .toList();
-                      // Guionistas
-                      final writers = credits.crew
-                          .where(
-                            (c) =>
-                                c.job == 'Screenplay' ||
-                                c.job == 'Writer' ||
-                                c.job == 'Story',
-                          )
-                          .toList();
-
-                      final displayCast = credits.cast.length > 15
-                          ? credits.cast.sublist(0, 15)
-                          : credits.cast;
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // ── Dirección / Guión ──
-                          if (directors.isNotEmpty || writers.isNotEmpty) ...[
-                            Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.08),
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  if (directors.isNotEmpty)
-                                    _CrewRow(
-                                      icon: Icons.movie_creation_outlined,
-                                      label: directors.length > 1
-                                          ? 'DIRECCIÓN'
-                                          : 'DIRECTOR',
-                                      names: directors
-                                          .map((d) => d.name)
-                                          .join(', '),
-                                    ),
-                                  if (directors.isNotEmpty &&
-                                      writers.isNotEmpty)
-                                    const Divider(
-                                      color: Colors.white12,
-                                      height: 20,
-                                    ),
-                                  if (writers.isNotEmpty)
-                                    _CrewRow(
-                                      icon: Icons.edit_note_outlined,
-                                      label: writers.length > 1
-                                          ? 'GUIONISTAS'
-                                          : 'GUIONISTA',
-                                      names: writers
-                                          .map((w) => w.name)
-                                          .toSet()
-                                          .join(', '),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 24),
-                          ],
-
-                          // ── Reparto ──
-                          const Text(
-                            'REPARTO',
-                            style: TextStyle(
-                              color: Colors.white38,
-                              fontSize: 11,
-                              letterSpacing: 2.5,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-
-                          SizedBox(
-                            height: 120,
-                            child: ListView.builder(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: displayCast.length,
-                              itemBuilder: (_, i) {
-                                final actor = displayCast[i];
-                                return Container(
-                                  width: 72,
-                                  margin: const EdgeInsets.only(right: 14),
-                                  child: Column(
-                                    children: [
-                                      CircleAvatar(
-                                        radius: 34,
-                                        backgroundColor: Colors.white12,
-                                        backgroundImage:
-                                            actor.profilePath != null
-                                            ? NetworkImage(
-                                                'https://image.tmdb.org/t/p/w200${actor.profilePath}',
-                                              )
-                                            : null,
-                                        child: actor.profilePath == null
-                                            ? const Icon(
-                                                Icons.person,
-                                                color: Colors.white38,
-                                                size: 30,
-                                              )
-                                            : null,
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        actor.name,
-                                        style: const TextStyle(
-                                          color: Colors.white60,
-                                          fontSize: 10,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+                  _buildCreditsSection(),
 
                   const SizedBox(height: 40),
                 ],

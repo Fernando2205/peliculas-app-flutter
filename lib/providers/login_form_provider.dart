@@ -4,8 +4,7 @@ import 'package:flutter/material.dart';
 //import 'package:http/http.dart' as http;
 
 class LoginFormProvider extends ChangeNotifier {
-  // ignore: unnecessary_new
-  GlobalKey<FormState> formKey = new GlobalKey<FormState>();
+  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
   String correo = '';
   String password = '';
@@ -21,10 +20,6 @@ class LoginFormProvider extends ChangeNotifier {
   }
 
   bool isValidForm() {
-    print(formKey.currentState?.validate());
-
-    print('$correo - $password');
-
     return formKey.currentState?.validate() ?? false;
   }
 }

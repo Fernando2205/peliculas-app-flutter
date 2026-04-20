@@ -1,76 +1,104 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'package:http/http.dart' as http;
 
 import 'package:flutter_application_peliculas202601/models/models.dart';
 import 'package:flutter_application_peliculas202601/models/tv_models.dart';
+import 'package:flutter_application_peliculas202601/services/tmdb_service.dart';
 
 class MoviesProvider extends ChangeNotifier {
-  final String _apiKey = dotenv.env['TMDB_API_KEY'] ?? '';
-  final String _baseUrl = 'api.themoviedb.org';
-  final String _language = 'es-ES';
+  final TmdbService _tmdbService;
+  final bool _ownsTmdbService;
 
   List<Movie> onDisplayMovies = [];
   List<Movie> popularMovies = [];
   List<Movie> upcomingMovies = [];
 
-  Map<int, CreditsResponse> moviesCredits = {};
+  final Map<int, CreditsResponse> moviesCredits = {};
 
   static const int _rickAndMortyId = 60625;
   List<TvSeason> rickAndMortySeasons = [];
-  Map<int, List<TvEpisode>> _seasonEpisodesCache = {};
+  final Map<int, List<TvEpisode>> _seasonEpisodesCache = {};
 
   int _popularPage = 1;
+  bool isLoadingHome = false;
+  String? homeErrorMessage;
 
-  MoviesProvider() {
-    print('MoviesProvider inicializado');
+  bool get hasHomeError =>
+      homeErrorMessage != null && homeErrorMessage!.trim().isNotEmpty;
 
-    getOnDisplayMovies();
-    getPopularMovies();
-    getUpcomingMovies();
-    getRickAndMortySeasons();
+  MoviesProvider({TmdbService? tmdbService})
+    : _tmdbService =
+          tmdbService ?? TmdbService(apiKey: dotenv.env['TMDB_API_KEY'] ?? ''),
+      _ownsTmdbService = tmdbService == null {
+    loadHomeData();
   }
 
-  Future<String> _getJsonData(String endpoint, [int page = 1]) async {
-    final url = Uri.https(_baseUrl, endpoint, {
-      'api_key': _apiKey,
-      'language': _language,
-      'page': '$page',
-    });
-
-    // Await the http get response, then decode the json-formatted response.
-    final response = await http.get(url);
-    return response.body;
+  String _resolveHomeErrorMessage(Object error) {
+    if (error is TmdbServiceException) return error.message;
+    return 'No se pudieron cargar las peliculas.';
   }
 
-  Future<void> getOnDisplayMovies() async {
-    final jsonData = await _getJsonData('3/movie/now_playing');
+  Future<void> loadHomeData() async {
+    isLoadingHome = true;
+    homeErrorMessage = null;
+    notifyListeners();
+
+    try {
+      await Future.wait([
+        getOnDisplayMovies(notify: false),
+        getPopularMovies(reset: true, notify: false),
+        getUpcomingMovies(notify: false),
+        getRickAndMortySeasons(notify: false),
+      ]);
+    } catch (error) {
+      homeErrorMessage = _resolveHomeErrorMessage(error);
+    } finally {
+      isLoadingHome = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> getOnDisplayMovies({bool notify = true}) async {
+    final jsonData = await _tmdbService.getJsonData('3/movie/now_playing');
     final nowPlayingResponse = NowPlayingResponse.fromJson(jsonData);
     onDisplayMovies = nowPlayingResponse.results;
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
-  Future<void> getUpcomingMovies() async {
-    final jsonData = await _getJsonData('3/movie/upcoming');
+  Future<void> getUpcomingMovies({bool notify = true}) async {
+    final jsonData = await _tmdbService.getJsonData('3/movie/upcoming');
     final response = NowPlayingResponse.fromJson(jsonData);
     upcomingMovies = response.results;
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
-  Future<void> getPopularMovies() async {
-    // _popularPage++;
+  Future<void> getPopularMovies({
+    bool reset = false,
+    bool notify = true,
+  }) async {
+    if (reset) {
+      _popularPage = 1;
+      popularMovies = [];
+    }
 
-    final jsonData = await _getJsonData('3/movie/popular', _popularPage);
+    final currentPage = _popularPage;
+
+    final jsonData = await _tmdbService.getJsonData(
+      '3/movie/popular',
+      page: currentPage,
+    );
     final popularResponse = PopularResponse.fromJson(jsonData);
 
     popularMovies = [...popularMovies, ...popularResponse.results];
-    notifyListeners();
+    _popularPage = currentPage + 1;
+
+    if (notify) notifyListeners();
   }
 
   Future<CreditsResponse> getCredits(int movieId) async {
     if (moviesCredits.containsKey(movieId)) return moviesCredits[movieId]!;
 
-    final jsonData = await _getJsonData('3/movie/$movieId/credits');
+    final jsonData = await _tmdbService.getJsonData('3/movie/$movieId/credits');
     final creditsResponse = CreditsResponse.fromJson(jsonData);
 
     moviesCredits[movieId] = creditsResponse;
@@ -78,25 +106,33 @@ class MoviesProvider extends ChangeNotifier {
     return creditsResponse;
   }
 
-  Future<void> getRickAndMortySeasons() async {
-    final jsonData = await _getJsonData('3/tv/$_rickAndMortyId');
+  Future<void> getRickAndMortySeasons({bool notify = true}) async {
+    final jsonData = await _tmdbService.getJsonData('3/tv/$_rickAndMortyId');
     final showResponse = TvShowResponse.fromJson(jsonData);
     // Filtrar especiales (season_number == 0)
     rickAndMortySeasons = showResponse.seasons
         .where((s) => s.seasonNumber > 0)
         .toList();
-    notifyListeners();
+    if (notify) notifyListeners();
   }
 
   Future<List<TvEpisode>> getSeasonEpisodes(int seasonNumber) async {
     if (_seasonEpisodesCache.containsKey(seasonNumber)) {
       return _seasonEpisodesCache[seasonNumber]!;
     }
-    final jsonData = await _getJsonData(
+    final jsonData = await _tmdbService.getJsonData(
       '3/tv/$_rickAndMortyId/season/$seasonNumber',
     );
     final detail = TvSeasonDetail.fromJson(jsonData);
     _seasonEpisodesCache[seasonNumber] = detail.episodes;
     return detail.episodes;
+  }
+
+  @override
+  void dispose() {
+    if (_ownsTmdbService) {
+      _tmdbService.dispose();
+    }
+    super.dispose();
   }
 }

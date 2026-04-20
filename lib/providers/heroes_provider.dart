@@ -23,6 +23,20 @@ class HeroesProvider extends ChangeNotifier {
 
   List<HeroeApi> get heroesToShow => hasActiveSearch ? searchedHeroes : heroes;
 
+  bool _isSuccessStatus(int statusCode) {
+    return statusCode >= 200 && statusCode < 300;
+  }
+
+  dynamic _decodeBody(String body) {
+    if (body.trim().isEmpty) return const <String, dynamic>{};
+
+    try {
+      return json.decode(body);
+    } catch (_) {
+      return const <String, dynamic>{};
+    }
+  }
+
   Future<Map<String, String>> _heroHeaders() async {
     final token = await _storage.read(key: 'token');
 
@@ -81,7 +95,7 @@ class HeroesProvider extends ChangeNotifier {
     try {
       final url = Uri.https(_baseUrlLocal, '/api/mysql/heroes');
       final response = await http.get(url, headers: await _heroHeaders());
-      final decoded = json.decode(response.body);
+      final decoded = _decodeBody(response.body);
 
       final heroesList = _extractHeroes(decoded);
       heroes = heroesList
@@ -117,7 +131,7 @@ class HeroesProvider extends ChangeNotifier {
         'https://$_baseUrlLocal/api/mysql/heroes/como/${Uri.encodeComponent(query)}',
       );
       final response = await http.get(url, headers: await _heroHeaders());
-      final decoded = json.decode(response.body);
+      final decoded = _decodeBody(response.body);
 
       final heroesList = _extractHeroes(decoded);
       searchedHeroes = heroesList
@@ -139,6 +153,25 @@ class HeroesProvider extends ChangeNotifier {
     }
   }
 
+  Future<String?> _executeMutation({
+    required Future<http.Response> Function() request,
+    required String fallbackError,
+  }) async {
+    try {
+      final response = await request();
+      final decoded = _decodeBody(response.body);
+
+      if (_isSuccessStatus(response.statusCode)) {
+        await _refreshAfterMutation();
+        return null;
+      }
+
+      return _extractMessage(decoded, fallbackError);
+    } catch (_) {
+      return fallbackError;
+    }
+  }
+
   Future<HeroeApi?> getHeroById(String id) async {
     final heroId = id.trim();
     if (heroId.isEmpty) return null;
@@ -147,11 +180,11 @@ class HeroesProvider extends ChangeNotifier {
       final url = Uri.https(_baseUrlLocal, '/api/mysql/heroe/$heroId');
       final response = await http.get(url, headers: await _heroHeaders());
 
-      if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (!_isSuccessStatus(response.statusCode)) {
         return null;
       }
 
-      final decoded = json.decode(response.body);
+      final decoded = _decodeBody(response.body);
       return _extractHero(decoded);
     } catch (_) {
       return null;
@@ -159,61 +192,46 @@ class HeroesProvider extends ChangeNotifier {
   }
 
   Future<String?> createHero(HeroeApi hero) async {
-    try {
-      final url = Uri.https(_baseUrlLocal, '/api/mysql/heroes');
-      final response = await http.post(
-        url,
-        headers: await _heroHeaders(),
-        body: json.encode(hero.toMap()),
-      );
-
-      final decoded = json.decode(response.body);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        await _refreshAfterMutation();
-        return null;
-      }
-
-      return _extractMessage(decoded, 'No se pudo crear el heroe');
-    } catch (_) {
-      return 'No se pudo crear el heroe';
-    }
+    return _executeMutation(
+      request: () async {
+        final url = Uri.https(_baseUrlLocal, '/api/mysql/heroes');
+        return http.post(
+          url,
+          headers: await _heroHeaders(),
+          body: json.encode(hero.toMap()),
+        );
+      },
+      fallbackError: 'No se pudo crear el heroe',
+    );
   }
 
   Future<String?> updateHero(HeroeApi hero) async {
-    try {
-      final url = Uri.https(_baseUrlLocal, '/api/mysql/heroes/${hero.id}');
-      final response = await http.put(
-        url,
-        headers: await _heroHeaders(),
-        body: json.encode(hero.toMap()),
-      );
+    final heroId = hero.id.trim();
+    if (heroId.isEmpty) return 'No se pudo actualizar el heroe';
 
-      final decoded = json.decode(response.body);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        await _refreshAfterMutation();
-        return null;
-      }
-
-      return _extractMessage(decoded, 'No se pudo actualizar el heroe');
-    } catch (_) {
-      return 'No se pudo actualizar el heroe';
-    }
+    return _executeMutation(
+      request: () async {
+        final url = Uri.https(_baseUrlLocal, '/api/mysql/heroes/$heroId');
+        return http.put(
+          url,
+          headers: await _heroHeaders(),
+          body: json.encode(hero.toMap()),
+        );
+      },
+      fallbackError: 'No se pudo actualizar el heroe',
+    );
   }
 
   Future<String?> deleteHero(String id) async {
-    try {
-      final url = Uri.https(_baseUrlLocal, '/api/mysql/heroes/$id');
-      final response = await http.delete(url, headers: await _heroHeaders());
+    final heroId = id.trim();
+    if (heroId.isEmpty) return 'No se pudo eliminar el heroe';
 
-      final decoded = json.decode(response.body);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        await _refreshAfterMutation();
-        return null;
-      }
-
-      return _extractMessage(decoded, 'No se pudo eliminar el heroe');
-    } catch (_) {
-      return 'No se pudo eliminar el heroe';
-    }
+    return _executeMutation(
+      request: () async {
+        final url = Uri.https(_baseUrlLocal, '/api/mysql/heroes/$heroId');
+        return http.delete(url, headers: await _heroHeaders());
+      },
+      fallbackError: 'No se pudo eliminar el heroe',
+    );
   }
 }

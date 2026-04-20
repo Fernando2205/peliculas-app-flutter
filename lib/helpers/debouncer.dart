@@ -7,10 +7,16 @@ class Debouncer<T> {
   void Function(T value)? onValue;
   T? _value;
   Timer? _timer;
-  T get value => _value!;
+  T? get value => _value;
   set value(T val) {
     _value = val;
     _timer?.cancel();
-    _timer = Timer(duration, () => onValue!(_value!));
+    _timer = Timer(duration, () {
+      final callback = onValue;
+      final currentValue = _value;
+      if (callback != null && currentValue != null) {
+        callback(currentValue);
+      }
+    });
   }
 }

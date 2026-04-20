@@ -1,11 +1,12 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:flutter_application_peliculas202601/helpers/image_source_picker.dart';
 import 'package:flutter_application_peliculas202601/providers/usuario_form_provider.dart';
 import 'package:flutter_application_peliculas202601/services/auth_service.dart';
 import 'package:flutter_application_peliculas202601/services/notifications_service.dart';
 import 'package:flutter_application_peliculas202601/services/imgbb_service.dart';
+import 'package:flutter_application_peliculas202601/widgets/auth_background.dart';
 
 class UsuarioScreen extends StatelessWidget {
   const UsuarioScreen({super.key});
@@ -15,145 +16,83 @@ class UsuarioScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // final size = MediaQuery.of(context).size;
-
-    return Scaffold(
+    return AuthBackgroundScaffold(
       backgroundColor: _bgColor,
-      body: Stack(
+      primaryGlowColor: _accentColor,
+      secondaryGlowColor: const Color(0xFF22D3EE),
+      child: Column(
         children: [
-          // ── Efectos de fondo ──
-          Positioned(
-            top: -100,
-            left: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                color: _accentColor.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: _accentColor.withValues(alpha: 0.3),
-                    blurRadius: 100,
-                    spreadRadius: 80,
-                  ),
-                ],
+          // ── Botón de Regresar ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                icon: const Icon(
+                  Icons.arrow_back_ios_new_rounded,
+                  color: Colors.white,
+                ),
+                onPressed: () =>
+                    Navigator.pushReplacementNamed(context, 'login'),
               ),
-            ),
-          ),
-          Positioned(
-            bottom: -50,
-            right: -80,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                color: const Color(0xFF22D3EE).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF22D3EE).withValues(alpha: 0.2),
-                    blurRadius: 80,
-                    spreadRadius: 60,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-              child: const SizedBox(),
             ),
           ),
 
-          // ── Contenido Principal ──
-          SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                children: [
-                  // ── Botón de Regresar ──
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 10,
+          // ── Tarjeta de Formulario ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: Container(
+                padding: const EdgeInsets.all(30),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 20,
+                      spreadRadius: -5,
                     ),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: IconButton(
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white,
-                        ),
-                        onPressed: () =>
-                            Navigator.pushReplacementNamed(context, 'login'),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'NUEVA CUENTA',
+                      style: TextStyle(
+                        color: _accentColor.withValues(alpha: 0.8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2.0,
                       ),
                     ),
-                  ),
-
-                  // ── Tarjeta de Formulario ──
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(30),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                        child: Container(
-                          padding: const EdgeInsets.all(30),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.1),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 20,
-                                spreadRadius: -5,
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'NUEVA CUENTA',
-                                style: TextStyle(
-                                  color: _accentColor.withValues(alpha: 0.8),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 2.0,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              const Text(
-                                'Regístrate',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 30),
-                              ChangeNotifierProvider(
-                                create: (_) => UsuarioFormProvider(),
-                                child: const _RegisterForm(),
-                              ),
-                            ],
-                          ),
-                        ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Regístrate',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                  ),
-
-                  const SizedBox(height: 40),
-                ],
+                    const SizedBox(height: 30),
+                    ChangeNotifierProvider(
+                      create: (_) => UsuarioFormProvider(),
+                      child: const _RegisterForm(),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
+
+          const SizedBox(height: 40),
         ],
       ),
     );
@@ -208,72 +147,62 @@ class _RegisterFormState extends State<_RegisterForm> {
     );
   }
 
+  Future<void> _uploadImage(UsuarioFormProvider usuarioForm) async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? photo = await pickImageFromSelectedSource(
+      context,
+      picker: picker,
+      imageQuality: 75,
+    );
+
+    if (photo == null) return;
+
+    usuarioForm.isImageUploading = true;
+
+    final String? imgUrl = await ImgbbService.uploadImage(photo);
+
+    usuarioForm.isImageUploading = false;
+
+    if (imgUrl != null && imgUrl.isNotEmpty) {
+      usuarioForm.updateImage(imgUrl);
+      NotificationsService.showSnackbar('Imagen subida correctamente!');
+    } else {
+      NotificationsService.showSnackbar('Error subiendo imagen');
+    }
+  }
+
+  Future<void> _submitRegister(UsuarioFormProvider usuarioForm) async {
+    FocusScope.of(context).unfocus();
+
+    if (!usuarioForm.isValidForm()) return;
+
+    usuarioForm.isLoading = true;
+
+    final authService = Provider.of<AuthService>(context, listen: false);
+    final String? errorMessage = await authService.createUser(
+      usuarioForm.correo,
+      usuarioForm.password,
+      usuarioForm.nombre,
+      usuarioForm.img,
+      usuarioForm.rol,
+    );
+
+    if (errorMessage == null) {
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(context, 'login');
+      NotificationsService.showSnackbar(
+        'Cuenta creada con éxito, por favor inicia sesión',
+      );
+      return;
+    }
+
+    NotificationsService.showSnackbar(errorMessage);
+    usuarioForm.isLoading = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final usuarioForm = Provider.of<UsuarioFormProvider>(context);
-
-    // Función para manejar subir la foto
-    Future<void> _uploadImage() async {
-      final source = await showModalBottomSheet<ImageSource>(
-        context: context,
-        backgroundColor: const Color(0xFF0F1722),
-        builder: (sheetContext) {
-          return SafeArea(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ListTile(
-                  leading: const Icon(
-                    Icons.photo_camera_outlined,
-                    color: Colors.white70,
-                  ),
-                  title: const Text(
-                    'Tomar foto',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.photo_library_outlined,
-                    color: Colors.white70,
-                  ),
-                  title: const Text(
-                    'Elegir de galeria',
-                    style: TextStyle(color: Colors.white),
-                  ),
-                  onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
-                ),
-              ],
-            ),
-          );
-        },
-      );
-
-      if (source == null) return;
-
-      final ImagePicker picker = ImagePicker();
-      final XFile? photo = await picker.pickImage(
-        source: source,
-        imageQuality: 75,
-      );
-
-      if (photo == null) return;
-
-      usuarioForm.isImageUploading = true;
-
-      // Subir archivo a ImgBB
-      final String? imgUrl = await ImgbbService.uploadImage(photo);
-
-      usuarioForm.isImageUploading = false;
-
-      if (imgUrl != null && imgUrl.isNotEmpty) {
-        usuarioForm.updateImage(imgUrl);
-        NotificationsService.showSnackbar('Imagen subida correctamente!');
-      } else {
-        NotificationsService.showSnackbar('Error subiendo imagen');
-      }
-    }
 
     return Form(
       key: usuarioForm.formKey,
@@ -283,7 +212,9 @@ class _RegisterFormState extends State<_RegisterForm> {
           // Mostrar previsualización de imagen o avatar genérico
           Center(
             child: GestureDetector(
-              onTap: usuarioForm.isImageUploading ? null : _uploadImage,
+              onTap: usuarioForm.isImageUploading
+                  ? null
+                  : () => _uploadImage(usuarioForm),
               child: Stack(
                 children: [
                   Container(
@@ -389,7 +320,7 @@ class _RegisterFormState extends State<_RegisterForm> {
 
           // Dropdown de Rol
           DropdownButtonFormField<String>(
-            value: usuarioForm.rol,
+            initialValue: usuarioForm.rol,
             dropdownColor: const Color(
               0xFF0F1722,
             ), // Fondo oscuro para el menú desplegable
@@ -430,36 +361,7 @@ class _RegisterFormState extends State<_RegisterForm> {
               padding: const EdgeInsets.symmetric(vertical: 18),
               onPressed: usuarioForm.isLoading
                   ? null
-                  : () async {
-                      FocusScope.of(context).unfocus();
-
-                      if (!usuarioForm.isValidForm()) return;
-
-                      usuarioForm.isLoading = true;
-
-                      final authService = Provider.of<AuthService>(
-                        context,
-                        listen: false,
-                      );
-                      final String? errorMessage = await authService.createUser(
-                        usuarioForm.correo,
-                        usuarioForm.password,
-                        usuarioForm.nombre,
-                        usuarioForm.img,
-                        usuarioForm.rol,
-                      );
-
-                      if (errorMessage == null) {
-                        // Registro éxitoso
-                        Navigator.pushReplacementNamed(context, 'login');
-                        NotificationsService.showSnackbar(
-                          'Cuenta creada con éxito, por favor inicia sesión',
-                        );
-                      } else {
-                        NotificationsService.showSnackbar(errorMessage);
-                        usuarioForm.isLoading = false;
-                      }
-                    },
+                  : () => _submitRegister(usuarioForm),
               child: Text(
                 usuarioForm.isLoading ? 'Enviando...' : 'Registrarse',
                 style: const TextStyle(

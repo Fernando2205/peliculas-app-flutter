@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import 'package:flutter_application_peliculas202601/models/models.dart';
 import 'package:flutter_application_peliculas202601/providers/heroes_provider.dart';
-import 'package:flutter_application_peliculas202601/services/imgbb_service.dart';
+import 'package:flutter_application_peliculas202601/widgets/hero_form_dialog.dart';
 
 class HeroDetailScreen extends StatefulWidget {
   const HeroDetailScreen({super.key});
@@ -14,8 +13,6 @@ class HeroDetailScreen extends StatefulWidget {
 }
 
 class _HeroDetailScreenState extends State<HeroDetailScreen> {
-  final _picker = ImagePicker();
-
   HeroeApi? _hero;
   bool _initialized = false;
   bool _isUpdating = false;
@@ -52,15 +49,13 @@ class _HeroDetailScreenState extends State<HeroDetailScreen> {
   }
 
   Future<HeroeApi?> _showEditDialog(HeroeApi currentHero) {
-    return showDialog<HeroeApi>(
-      context: context,
-      builder: (dialogContext) {
-        return _EditHeroDialog(
-          currentHero: currentHero,
-          picker: _picker,
-          onFeedback: _showFeedback,
-        );
-      },
+    return showHeroFormDialog(
+      context,
+      currentHero: currentHero,
+      title: 'Editar Heroe',
+      saveButtonText: 'Guardar cambios',
+      imageButtonText: 'Cambiar imagen',
+      onFeedback: _showFeedback,
     );
   }
 
@@ -69,9 +64,10 @@ class _HeroDetailScreenState extends State<HeroDetailScreen> {
 
     final edited = await _showEditDialog(_hero!);
     if (edited == null) return;
+    if (!mounted) return;
 
     setState(() => _isUpdating = true);
-    final provider = Provider.of<HeroesProvider>(context, listen: false);
+    final provider = context.read<HeroesProvider>();
     final error = await provider.updateHero(edited);
 
     if (!mounted) return;
@@ -117,9 +113,10 @@ class _HeroDetailScreenState extends State<HeroDetailScreen> {
     );
 
     if (confirm != true) return;
+    if (!mounted) return;
 
     setState(() => _isDeleting = true);
-    final provider = Provider.of<HeroesProvider>(context, listen: false);
+    final provider = context.read<HeroesProvider>();
     final error = await provider.deleteHero(_hero!.id);
 
     if (!mounted) return;
@@ -271,297 +268,6 @@ class _HeroDetailScreenState extends State<HeroDetailScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _EditHeroDialog extends StatefulWidget {
-  const _EditHeroDialog({
-    required this.currentHero,
-    required this.picker,
-    required this.onFeedback,
-  });
-
-  final HeroeApi currentHero;
-  final ImagePicker picker;
-  final ValueChanged<String> onFeedback;
-
-  @override
-  State<_EditHeroDialog> createState() => _EditHeroDialogState();
-}
-
-class _EditHeroDialogState extends State<_EditHeroDialog> {
-  late final TextEditingController _nombreCtrl;
-  late final TextEditingController _bioCtrl;
-  late final TextEditingController _imgCtrl;
-  late final TextEditingController _aparicionCtrl;
-  late final TextEditingController _casaCtrl;
-
-  bool _isUploadingImage = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _nombreCtrl = TextEditingController(text: widget.currentHero.nombre);
-    _bioCtrl = TextEditingController(text: widget.currentHero.bio);
-    _imgCtrl = TextEditingController(text: widget.currentHero.img);
-    _aparicionCtrl = TextEditingController(text: widget.currentHero.aparicion);
-    _casaCtrl = TextEditingController(text: widget.currentHero.casa);
-  }
-
-  @override
-  void dispose() {
-    _nombreCtrl.dispose();
-    _bioCtrl.dispose();
-    _imgCtrl.dispose();
-    _aparicionCtrl.dispose();
-    _casaCtrl.dispose();
-    super.dispose();
-  }
-
-  bool _isNetworkImage(String url) {
-    return url.startsWith('http://') || url.startsWith('https://');
-  }
-
-  Future<void> _pickAparicionDate() async {
-    final initialDate =
-        DateTime.tryParse(_aparicionCtrl.text) ?? DateTime(2000, 1, 1);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now().add(const Duration(days: 3650)),
-    );
-
-    if (picked == null || !mounted) return;
-
-    _aparicionCtrl.text =
-        '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
-    setState(() {});
-  }
-
-  Future<ImageSource?> _selectImageSource() {
-    return showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: const Color(0xFF0F1722),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(
-                  Icons.photo_camera_outlined,
-                  color: Colors.white70,
-                ),
-                title: const Text(
-                  'Tomar foto',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(
-                  Icons.photo_library_outlined,
-                  color: Colors.white70,
-                ),
-                title: const Text(
-                  'Elegir de galeria',
-                  style: TextStyle(color: Colors.white),
-                ),
-                onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _pickAndUploadImage() async {
-    final source = await _selectImageSource();
-    if (source == null) return;
-
-    final photo = await widget.picker.pickImage(
-      source: source,
-      imageQuality: 80,
-    );
-    if (photo == null || !mounted) return;
-
-    setState(() => _isUploadingImage = true);
-    final uploadedUrl = await ImgbbService.uploadImage(photo);
-    if (!mounted) return;
-    setState(() => _isUploadingImage = false);
-
-    if (uploadedUrl != null && uploadedUrl.isNotEmpty) {
-      _imgCtrl.text = uploadedUrl;
-      setState(() {});
-      widget.onFeedback('Imagen subida correctamente');
-    } else {
-      widget.onFeedback('No se pudo subir la imagen');
-    }
-  }
-
-  void _save() {
-    if (_isUploadingImage) return;
-    if (_nombreCtrl.text.trim().isEmpty) return;
-
-    Navigator.pop(
-      context,
-      widget.currentHero.copyWith(
-        nombre: _nombreCtrl.text.trim(),
-        bio: _bioCtrl.text.trim(),
-        img: _imgCtrl.text.trim(),
-        aparicion: _aparicionCtrl.text.trim(),
-        casa: _casaCtrl.text.trim(),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final hasNetworkImage = _isNetworkImage(_imgCtrl.text);
-
-    return PopScope(
-      canPop: !_isUploadingImage,
-      child: AlertDialog(
-        backgroundColor: const Color(0xFF0F1722),
-        title: const Text(
-          'Editar Heroe',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: _nombreCtrl,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Nombre',
-                  labelStyle: TextStyle(color: Colors.white60),
-                ),
-              ),
-              TextField(
-                controller: _casaCtrl,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Casa',
-                  labelStyle: TextStyle(color: Colors.white60),
-                ),
-              ),
-              TextField(
-                controller: _aparicionCtrl,
-                readOnly: true,
-                onTap: _pickAparicionDate,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Aparicion (YYYY-MM-DD)',
-                  labelStyle: const TextStyle(color: Colors.white60),
-                  suffixIcon: IconButton(
-                    onPressed: _pickAparicionDate,
-                    icon: const Icon(Icons.calendar_today_rounded, size: 18),
-                  ),
-                ),
-              ),
-              TextField(
-                controller: _bioCtrl,
-                maxLines: 3,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Bio',
-                  labelStyle: TextStyle(color: Colors.white60),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: BoxDecoration(
-                      color: Colors.white10,
-                      shape: BoxShape.circle,
-                      image: hasNetworkImage
-                          ? DecorationImage(
-                              image: NetworkImage(_imgCtrl.text),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
-                    ),
-                    child: _isUploadingImage
-                        ? const Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Color(0xFFA78BFA),
-                              ),
-                            ),
-                          )
-                        : (!hasNetworkImage
-                              ? const Icon(
-                                  Icons.image_rounded,
-                                  color: Colors.white54,
-                                )
-                              : null),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _isUploadingImage ? null : _pickAndUploadImage,
-                      icon: const Icon(Icons.upload_rounded),
-                      label: const Text('Cambiar imagen'),
-                    ),
-                  ),
-                ],
-              ),
-              if (_isUploadingImage)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFFA78BFA),
-                        ),
-                      ),
-                      SizedBox(width: 8),
-                      Text(
-                        'Subiendo imagen...',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _imgCtrl,
-                readOnly: true,
-                style: const TextStyle(color: Colors.white70),
-                decoration: const InputDecoration(
-                  labelText: 'URL Imagen (solo lectura)',
-                  labelStyle: TextStyle(color: Colors.white60),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: _isUploadingImage ? null : () => Navigator.pop(context),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: _save,
-            child: const Text('Guardar cambios'),
-          ),
-        ],
       ),
     );
   }

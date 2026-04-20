@@ -1,4 +1,6 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -10,7 +12,7 @@ class ImgbbService {
   /// Sube la imagen seleccionada y retorna la URL directa de la imagen
   static Future<String?> uploadImage(XFile imageFile) async {
     if (_imgbbToken.isEmpty) {
-      print('No se encontró la API KEY de imgBB');
+      debugPrint('No se encontro la API KEY de imgBB');
       return null;
     }
 
@@ -36,7 +38,7 @@ class ImgbbService {
       }
       return null;
     } catch (e) {
-      print('Error al subir imagen a ImgBB: $e');
+      debugPrint('Error al subir imagen a ImgBB: $e');
       return null;
     }
   }

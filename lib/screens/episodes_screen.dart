@@ -3,14 +3,88 @@ import 'package:provider/provider.dart';
 
 import 'package:flutter_application_peliculas202601/models/tv_models.dart';
 import 'package:flutter_application_peliculas202601/providers/movies_provider.dart';
+import 'package:flutter_application_peliculas202601/services/tmdb_service.dart';
+import 'package:flutter_application_peliculas202601/ui/app_texts.dart';
+import 'package:flutter_application_peliculas202601/widgets/async_state_views.dart';
 
-class EpisodesScreen extends StatelessWidget {
+class EpisodesScreen extends StatefulWidget {
   const EpisodesScreen({super.key});
 
   @override
+  State<EpisodesScreen> createState() => _EpisodesScreenState();
+}
+
+class _EpisodesScreenState extends State<EpisodesScreen> {
+  TvSeason? _season;
+  Future<List<TvEpisode>>? _episodesFuture;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is TvSeason) {
+      _season = args;
+      _episodesFuture = context.read<MoviesProvider>().getSeasonEpisodes(
+        args.seasonNumber,
+      );
+    }
+
+    _initialized = true;
+  }
+
+  String _episodesErrorMessage(Object error) {
+    if (error is TmdbServiceException) return error.message;
+    return 'No se pudieron cargar los episodios.';
+  }
+
+  void _retryEpisodes() {
+    final season = _season;
+    if (season == null) return;
+
+    setState(() {
+      _episodesFuture = context.read<MoviesProvider>().getSeasonEpisodes(
+        season.seasonNumber,
+      );
+    });
+  }
+
+  Widget _buildEpisodesErrorState(Object error) {
+    return AsyncCenteredState(
+      title: AppTexts.episodesLoadErrorTitle,
+      message: _episodesErrorMessage(error),
+      icon: Icons.error_outline_rounded,
+      iconColor: Colors.white54,
+      height: 220,
+      onRetry: _retryEpisodes,
+      retryLabel: AppTexts.retry,
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final season = ModalRoute.of(context)!.settings.arguments as TvSeason;
-    final provider = Provider.of<MoviesProvider>(context, listen: false);
+    if (!_initialized) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF020C14),
+        body: AsyncLoadingState(indicatorColor: Color(0xFF00E5FF)),
+      );
+    }
+
+    final season = _season;
+    final episodesFuture = _episodesFuture;
+    if (season == null || episodesFuture == null) {
+      return const Scaffold(
+        backgroundColor: Color(0xFF020C14),
+        body: AsyncCenteredState(
+          message: AppTexts.seasonNotFound,
+          icon: Icons.tv_off_rounded,
+          iconColor: Colors.white54,
+          messageStyle: TextStyle(color: Colors.white70),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: const Color(0xFF020C14),
@@ -83,32 +157,36 @@ class EpisodesScreen extends StatelessWidget {
           // ── Lista de episodios ──
           SliverToBoxAdapter(
             child: FutureBuilder<List<TvEpisode>>(
-              future: provider.getSeasonEpisodes(season.seasonNumber),
+              future: episodesFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const SizedBox(
+                  return const AsyncLoadingState(
                     height: 300,
-                    child: Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF00E5FF),
-                      ),
-                    ),
+                    indicatorColor: Color(0xFF00E5FF),
                   );
                 }
 
-                if (snapshot.hasError || !snapshot.hasData) {
-                  return const SizedBox(
-                    height: 200,
-                    child: Center(
-                      child: Text(
-                        'No se pudieron cargar los episodios.',
-                        style: TextStyle(color: Colors.white38),
-                      ),
-                    ),
+                if (snapshot.hasError) {
+                  return _buildEpisodesErrorState(snapshot.error!);
+                }
+
+                if (!snapshot.hasData) {
+                  return _buildEpisodesErrorState(
+                    Exception(AppTexts.episodesNoData),
                   );
                 }
 
                 final episodes = snapshot.data!;
+
+                if (episodes.isEmpty) {
+                  return const AsyncCenteredState(
+                    title: AppTexts.episodesEmptyTitle,
+                    message: AppTexts.episodesEmptyMessage,
+                    icon: Icons.tv_rounded,
+                    iconColor: Colors.white54,
+                    height: 180,
+                  );
+                }
 
                 return ListView.builder(
                   shrinkWrap: true,

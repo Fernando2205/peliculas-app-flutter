@@ -1,12 +1,12 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_peliculas202601/providers/login_form_provider.dart';
 import 'package:flutter_application_peliculas202601/services/auth_service.dart';
 import 'package:flutter_application_peliculas202601/services/notifications_service.dart';
+import 'package:flutter_application_peliculas202601/widgets/auth_background.dart';
 import 'package:provider/provider.dart';
 
 class LoginScreen extends StatelessWidget {
-  const LoginScreen({Key? key}) : super(key: key);
+  const LoginScreen({super.key});
 
   static const Color _bgColor = Color(0xFF02111B);
   static const Color _accentColor = Color(0xFFA78BFA);
@@ -15,199 +15,133 @@ class LoginScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
 
-    return Scaffold(
+    return AuthBackgroundScaffold(
       backgroundColor: _bgColor,
-      body: Stack(
+      primaryGlowColor: _accentColor,
+      secondaryGlowColor: const Color(0xFF22D3EE),
+      child: Column(
         children: [
-          // ── Capa de fondo animada/desenfocada ──
-          Positioned(
-            top: -100,
-            left: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                color: _accentColor.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: _accentColor.withValues(alpha: 0.3),
-                    blurRadius: 100,
-                    spreadRadius: 80,
+          // ── Encabezado ──
+          SizedBox(
+            height: size.height * 0.25,
+            width: double.infinity,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: _accentColor.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: _accentColor.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
                   ),
-                ],
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -50,
-            right: -80,
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                color: Color(0xFF22D3EE).withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Color(0xFF22D3EE).withValues(alpha: 0.2),
-                    blurRadius: 80,
-                    spreadRadius: 60,
+                  child: Icon(
+                    Icons.local_movies_rounded,
+                    color: _accentColor.withValues(alpha: 0.9),
+                    size: 55,
                   ),
-                ],
-              ),
-            ),
-          ),
-          // Blur general para suavizar los círculos
-          Positioned.fill(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 40, sigmaY: 40),
-              child: const SizedBox(),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'CINE APP',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 4.0,
+                  ),
+                ),
+              ],
             ),
           ),
 
-          // ── Contenido Principal ──
-          SafeArea(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: Column(
+          // ── Tarjeta de Formulario ──
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: Container(
+                padding: const EdgeInsets.all(30),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 20,
+                      spreadRadius: -5,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'BIENVENIDO DE VUELTA',
+                      style: TextStyle(
+                        color: _accentColor.withValues(alpha: 0.8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 2.0,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Inicia Sesión',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 35),
+                    ChangeNotifierProvider(
+                      create: (_) => LoginFormProvider(),
+                      child: _LoginForm(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 40),
+
+          // ── Botón de Registro ──
+          TextButton(
+            onPressed: () => Navigator.pushReplacementNamed(context, 'usuario'),
+            style: ButtonStyle(
+              overlayColor: WidgetStateProperty.all(
+                _accentColor.withValues(alpha: 0.1),
+              ),
+              shape: WidgetStateProperty.all(const StadiumBorder()),
+              padding: WidgetStateProperty.all(
+                const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+            ),
+            child: RichText(
+              text: TextSpan(
+                text: '¿No tienes una cuenta? ',
+                style: const TextStyle(color: Colors.white54, fontSize: 14),
                 children: [
-                  // ── Encabezado ──
-                  SizedBox(
-                    height: size.height * 0.25,
-                    width: double.infinity,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            color: _accentColor.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _accentColor.withValues(alpha: 0.3),
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.local_movies_rounded,
-                            color: _accentColor.withValues(alpha: 0.9),
-                            size: 55,
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        const Text(
-                          'CINE APP',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 4.0,
-                          ),
-                        ),
-                      ],
+                  TextSpan(
+                    text: 'Regístrate',
+                    style: TextStyle(
+                      color: _accentColor,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-
-                  // ── Tarjeta de Formulario (Glassmorphism) ──
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(30),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
-                        child: Container(
-                          padding: const EdgeInsets.all(30),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.05),
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.1),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.1),
-                                blurRadius: 20,
-                                spreadRadius: -5,
-                              ),
-                            ],
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'BIENVENIDO DE VUELTA',
-                                style: TextStyle(
-                                  color: _accentColor.withValues(alpha: 0.8),
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 2.0,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              const Text(
-                                'Inicia Sesión',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 28,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 35),
-                              ChangeNotifierProvider(
-                                create: (_) => LoginFormProvider(),
-                                child: _LoginForm(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 40),
-
-                  // ── Botón de Registro ──
-                  TextButton(
-                    onPressed: () =>
-                        Navigator.pushReplacementNamed(context, 'usuario'),
-                    style: ButtonStyle(
-                      overlayColor: WidgetStateProperty.all(
-                        _accentColor.withValues(alpha: 0.1),
-                      ),
-                      shape: WidgetStateProperty.all(const StadiumBorder()),
-                      padding: WidgetStateProperty.all(
-                        const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                    child: RichText(
-                      text: TextSpan(
-                        text: '¿No tienes una cuenta? ',
-                        style: const TextStyle(
-                          color: Colors.white54,
-                          fontSize: 14,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: 'Regístrate',
-                            style: TextStyle(
-                              color: _accentColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 50),
                 ],
               ),
             ),
           ),
+          const SizedBox(height: 50),
         ],
       ),
     );
@@ -348,6 +282,8 @@ class _LoginForm extends StatelessWidget {
                           loginForm.correo,
                           loginForm.password,
                         );
+
+                        if (!context.mounted) return;
 
                         if (errorMessage == null) {
                           Navigator.pushReplacementNamed(context, 'movies');

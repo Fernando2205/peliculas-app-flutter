@@ -193,7 +193,7 @@ class MyApp extends StatelessWidget {
         'login': (_) => const LoginScreen(),
         'usuario': (_) => const UsuarioScreen(),
         'movies': (_) => const MoviesShowcaseScreen(),
-        'home': (_) => const HomeScreen(),
+        // 'home': (_) => const HomeScreen(),
         'detail': (_) => const DetailsScreen(),
         'heroDetail': (_) => const HeroDetailScreen(),
         'episodes': (_) => const EpisodesScreen(),
