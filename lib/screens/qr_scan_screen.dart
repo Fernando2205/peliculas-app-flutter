@@ -13,6 +13,11 @@ class QrScanScreen extends StatefulWidget {
 }
 
 class _QrScanScreenState extends State<QrScanScreen> {
+  static const Color _bgTop = Color(0xFF0B1324);
+  static const Color _bgBottom = Color(0xFF04070E);
+  static const Color _accentCyan = Color(0xFF22D3EE);
+  static const Color _panelColor = Color(0xFF111A2D);
+
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
     formats: const [BarcodeFormat.qrCode],
@@ -70,9 +75,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
       await Navigator.pushNamed(context, 'qrReadMap', arguments: record);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_errorFrom(error))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_errorFrom(error))));
     } finally {
       if (mounted) {
         setState(() => _isProcessingQr = false);
@@ -97,7 +102,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('No se detectó un código QR en la imagen seleccionada.'),
+            content: Text(
+              'No se detectó un código QR en la imagen seleccionada.',
+            ),
           ),
         );
         return;
@@ -106,9 +113,9 @@ class _QrScanScreenState extends State<QrScanScreen> {
       await _processRawPayload(rawPayload);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_errorFrom(error))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_errorFrom(error))));
     } finally {
       if (mounted) {
         setState(() => _isAnalyzingImage = false);
@@ -128,10 +135,15 @@ class _QrScanScreenState extends State<QrScanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: _bgBottom,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Leer QR de película'),
-        backgroundColor: const Color(0xFF0A0A0F),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        title: const Text(
+          'Leer QR de película',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
         actions: [
           IconButton(
             tooltip: 'Historial de lecturas',
@@ -140,68 +152,235 @@ class _QrScanScreenState extends State<QrScanScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white10),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Escanea desde cámara o una imagen',
-                    style: TextStyle(color: Colors.white, fontSize: 14),
-                  ),
-                  const SizedBox(height: 8),
-                  FilledButton.icon(
-                    onPressed: _isProcessingQr ? null : _scanFromGallery,
-                    icon: const Icon(Icons.photo_library_rounded),
-                    label: const Text('Leer QR desde imagen en galería'),
-                  ),
-                ],
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_bgTop, _bgBottom],
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -80,
+              right: -30,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x1622D3EE),
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                MobileScanner(controller: _controller, onDetect: _onDetect),
-                IgnorePointer(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.white24, width: 1.2),
-                    ),
-                  ),
+            Positioned(
+              bottom: -90,
+              left: -40,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x12F59E0B),
                 ),
-                if (_isProcessingQr || _isAnalyzingImage)
-                  Container(
-                    color: Colors.black54,
-                    child: const Center(
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                child: Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                      decoration: BoxDecoration(
+                        color: _panelColor.withValues(alpha: 0.82),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white10),
+                      ),
                       child: Column(
-                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          CircularProgressIndicator(color: Color(0xFF22D3EE)),
-                          SizedBox(height: 12),
-                          Text(
-                            'Procesando QR...',
-                            style: TextStyle(color: Colors.white70),
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.qr_code_scanner_rounded,
+                                color: _accentCyan,
+                                size: 20,
+                              ),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Escaneo entre dispositivos',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Enfoca el código con la cámara o carga una imagen desde galería.',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: _accentCyan,
+                                    foregroundColor: Colors.black,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                  ),
+                                  onPressed: _isProcessingQr
+                                      ? null
+                                      : _scanFromGallery,
+                                  icon: const Icon(
+                                    Icons.photo_library_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Galería'),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(
+                                      color: Colors.white24,
+                                    ),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                  ),
+                                  onPressed: () => Navigator.pushNamed(
+                                    context,
+                                    'qrReadsHistory',
+                                  ),
+                                  icon: const Icon(
+                                    Icons.history_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Historial'),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                  ),
-              ],
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            MobileScanner(
+                              controller: _controller,
+                              onDetect: _onDetect,
+                            ),
+                            IgnorePointer(
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Colors.white24,
+                                    width: 1.2,
+                                  ),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                              ),
+                            ),
+                            Align(
+                              alignment: Alignment.center,
+                              child: Container(
+                                width: 245,
+                                height: 245,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: _accentCyan.withValues(alpha: 0.85),
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              left: 16,
+                              right: 16,
+                              bottom: 16,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.72),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: Colors.white12),
+                                ),
+                                child: Text(
+                                  _isProcessingQr || _isAnalyzingImage
+                                      ? 'Procesando lectura...'
+                                      : 'Alinea el QR dentro del recuadro',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: _isProcessingQr || _isAnalyzingImage
+                                        ? _accentCyan
+                                        : Colors.white70,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (_isProcessingQr || _isAnalyzingImage)
+                              Container(
+                                color: Colors.black54,
+                                child: const Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      CircularProgressIndicator(
+                                        color: _accentCyan,
+                                      ),
+                                      SizedBox(height: 12),
+                                      Text(
+                                        'Procesando QR...',
+                                        style: TextStyle(color: Colors.white70),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

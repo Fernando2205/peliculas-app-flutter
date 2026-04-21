@@ -10,6 +10,14 @@ class GeoPoint {
 
   Map<String, double> toMap() => {'lat': latitude, 'lng': longitude};
 
+  static bool isValidLatitude(double value) {
+    return value.isFinite && value >= -90 && value <= 90;
+  }
+
+  static bool isValidLongitude(double value) {
+    return value.isFinite && value >= -180 && value <= 180;
+  }
+
   factory GeoPoint.fromCsv(String value) {
     final chunks = value.split(',');
     if (chunks.length != 2) {
@@ -23,6 +31,12 @@ class GeoPoint {
     if (lat == null || lng == null) {
       throw const FormatException(
         'No se pudieron interpretar las coordenadas del QR.',
+      );
+    }
+
+    if (!isValidLatitude(lat) || !isValidLongitude(lng)) {
+      throw const FormatException(
+        'Las coordenadas del QR son inválidas. Verifica latitud y longitud.',
       );
     }
 

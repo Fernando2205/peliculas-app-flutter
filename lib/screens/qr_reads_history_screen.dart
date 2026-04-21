@@ -11,6 +11,11 @@ class QrReadsHistoryScreen extends StatefulWidget {
 }
 
 class _QrReadsHistoryScreenState extends State<QrReadsHistoryScreen> {
+  static const Color _bgTop = Color(0xFF0B1324);
+  static const Color _bgBottom = Color(0xFF04070E);
+  static const Color _panelColor = Color(0xFF111A2D);
+  static const Color _accentCyan = Color(0xFF22D3EE);
+
   final QrHistoryService _historyService = QrHistoryService();
 
   bool _isLoading = true;
@@ -38,6 +43,17 @@ class _QrReadsHistoryScreenState extends State<QrReadsHistoryScreen> {
       return '${meters.toStringAsFixed(0)} m';
     }
     return '${(meters / 1000).toStringAsFixed(2)} km';
+  }
+
+  String _totalDistanceLabel() {
+    if (_records.isEmpty) return '0 km';
+
+    final totalMeters = _records.fold<double>(
+      0,
+      (current, record) => current + record.distanceInMeters,
+    );
+
+    return '${(totalMeters / 1000).toStringAsFixed(2)} km';
   }
 
   Future<void> _clearHistory() async {
@@ -77,10 +93,15 @@ class _QrReadsHistoryScreenState extends State<QrReadsHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0A0A0F),
+      backgroundColor: _bgBottom,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('Historial de lecturas QR'),
-        backgroundColor: const Color(0xFF0A0A0F),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        title: const Text(
+          'Historial de lecturas QR',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
         actions: [
           IconButton(
             tooltip: 'Escanear nuevo QR',
@@ -94,42 +115,78 @@ class _QrReadsHistoryScreenState extends State<QrReadsHistoryScreen> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [_bgTop, _bgBottom],
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -70,
+              right: -40,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0x1622D3EE),
+                ),
+              ),
+            ),
+            SafeArea(child: _buildBody()),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: Color(0xFF22D3EE)),
-      );
+      return const Center(child: CircularProgressIndicator(color: _accentCyan));
     }
 
     if (_records.isEmpty) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.history_toggle_off,
-                size: 52,
-                color: Colors.white54,
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Aún no hay lecturas de QR en este dispositivo.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                onPressed: () => Navigator.pushNamed(context, 'qrScanner'),
-                icon: const Icon(Icons.qr_code_scanner_rounded),
-                label: const Text('Leer mi primer QR'),
-              ),
-            ],
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: _panelColor.withValues(alpha: 0.82),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.history_toggle_off,
+                  size: 52,
+                  color: Colors.white54,
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Aún no hay lecturas de QR en este dispositivo.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _accentCyan,
+                    foregroundColor: Colors.black,
+                  ),
+                  onPressed: () => Navigator.pushNamed(context, 'qrScanner'),
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: const Text('Leer mi primer QR'),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -138,53 +195,140 @@ class _QrReadsHistoryScreenState extends State<QrReadsHistoryScreen> {
     return RefreshIndicator(
       onRefresh: _loadReads,
       child: ListView.separated(
-        padding: const EdgeInsets.all(14),
-        itemCount: _records.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+        itemCount: _records.length + 1,
+        separatorBuilder: (_, index) => index == 0
+            ? const SizedBox(height: 12)
+            : const SizedBox(height: 10),
         itemBuilder: (context, index) {
-          final record = _records[index];
-          return Card(
-            color: Colors.white.withValues(alpha: 0.06),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-              side: const BorderSide(color: Colors.white10),
-            ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.fromLTRB(14, 10, 12, 10),
-              title: Text(
-                record.payload.originalTitle,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                ),
+          if (index == 0) {
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+              decoration: BoxDecoration(
+                color: _panelColor.withValues(alpha: 0.82),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white10),
               ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  'Recomendó: ${record.payload.nickname}\n'
-                  'Generado: ${record.generatedAt}\n'
-                  'Leído: ${record.readAt}',
-                  style: const TextStyle(color: Colors.white70, height: 1.35),
-                ),
-              ),
-              trailing: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Row(
                 children: [
-                  const Icon(
-                    Icons.map_rounded,
-                    color: Colors.white70,
-                    size: 20,
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: _accentCyan.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: const Icon(
+                      Icons.qr_code_2_rounded,
+                      color: _accentCyan,
+                    ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    _distanceLabel(record.distanceInMeters),
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${_records.length} lecturas registradas',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Distancia total directa: ${_totalDistanceLabel()}',
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-              isThreeLine: true,
-              onTap: () =>
-                  Navigator.pushNamed(context, 'qrReadMap', arguments: record),
+            );
+          }
+
+          final record = _records[index - 1];
+          return InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () =>
+                Navigator.pushNamed(context, 'qrReadMap', arguments: record),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.white10),
+              ),
+              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          record.payload.originalTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          'Recomendó: ${record.payload.nickname}',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Generado: ${record.generatedAt}',
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Leído: ${record.readAt}',
+                          style: const TextStyle(
+                            color: Colors.white54,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.map_rounded,
+                        color: _accentCyan,
+                        size: 21,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _distanceLabel(record.distanceInMeters),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           );
         },
