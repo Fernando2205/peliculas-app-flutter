@@ -1,16 +1,21 @@
-# flutter_application_peliculas202601
+# Peliculas App
 
-A new Flutter project.
+App movil Flutter para descubrir peliculas, autenticarse y recomendar contenido mediante QR geolocalizado. Integra backend propio con login, registro y CRUD de heroes; consume TMDB para catalogo y detalle; permite generar/leer QR, compartir, ver puntos en mapa, calcular distancia/ruta real y guardar historial de lecturas.
 
-## Getting Started
+## Caracteristicas
 
-This project is a starting point for a Flutter application.
+- Login y registro con backend propio.
+- CRUD completo de heroes conectado al backend.
+- Catalogo de peliculas y detalles usando TMDB.
+- Generacion, escaneo (camara/galeria) y comparticion de QR.
+- Visualizacion de puntos en mapa, distancia y ruta real.
+- Historial local de lecturas QR.
 
-A few resources to get you started if this is your first Flutter project:
+## Configuracion rapida
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. Crear archivo .env con la variable:
+   - TMDB_API_KEY=tu_api_key
+   - IMGBB_API_KEY=tu_api_key
+2. Ejecutar:
+   - flutter pub get
+   - flutter run
