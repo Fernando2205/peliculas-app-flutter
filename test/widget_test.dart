@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:flutter_application_peliculas202601/screens/login_screen.dart';
 import 'package:flutter_application_peliculas202601/services/auth_service.dart';
+import 'package:flutter_application_peliculas202601/services/fcm_service.dart';
 import 'package:flutter_application_peliculas202601/main.dart';
 
 class _FakeAuthService extends AuthService {
@@ -26,7 +27,7 @@ void main() {
     await tester.pumpWidget(
       ChangeNotifierProvider<AuthService>(
         create: (_) => _FakeAuthService(),
-        child: const MyApp(),
+        child: MyApp(fcmService: FcmService()),
       ),
     );
 

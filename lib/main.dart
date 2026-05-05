@@ -124,76 +124,73 @@ class _MyHomePageState extends State<MyHomePage> {
 */
 
 //mateapp
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_application_peliculas202601/providers/heroes_provider.dart';
 import 'package:flutter_application_peliculas202601/providers/movies_provider.dart';
 import 'package:flutter_application_peliculas202601/screens/login_screen.dart';
 import 'package:flutter_application_peliculas202601/screens/usuario_screen.dart';
 import 'package:flutter_application_peliculas202601/services/auth_service.dart';
+import 'package:flutter_application_peliculas202601/services/fcm_service.dart';
 import 'package:flutter_application_peliculas202601/services/notifications_service.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart'; // <-- Paquete dotenv
-// import 'package:flutter_application_peliculas202601/providers/the_simpsons_provider.dart';
-// import 'package:flutter_application_peliculas202601/screens/swiper_screen.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
 
+import 'firebase_options.dart';
 import 'screens/screens.dart';
 
-//import 'package:flutter_application_peliculas202601/screens/details_screen.dart';
-//import 'package:flutter_application_peliculas202601/screens/home_screen.dart';
-//import 'package:flutter_application_peliculas202601/screens/listview_screen.dart';
-
 void main() async {
-  // Asegurar que exista binding antes de inicializar librerias
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Cargar variables de entorno globalmente
   await dotenv.load(fileName: ".env");
 
-  runApp(const AppState());
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  final fcmService = FcmService();
+  await fcmService.init();
+
+  runApp(AppState(fcmService: fcmService));
 }
 
 class AppState extends StatelessWidget {
-  const AppState({super.key});
+  final FcmService fcmService;
+  const AppState({super.key, required this.fcmService});
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // ChangeNotifierProvider(
-        //   create: (_) => TheSimpsonsProvider(),
-        //   lazy: false,
-        // ),
         ChangeNotifierProvider(create: (_) => AuthService(), lazy: false),
         ChangeNotifierProvider(create: (_) => MoviesProvider(), lazy: false),
         ChangeNotifierProvider(create: (_) => HeroesProvider(), lazy: false),
       ],
-      child: MyApp(),
+      child: MyApp(fcmService: fcmService),
     );
   }
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final FcmService fcmService;
+  const MyApp({super.key, required this.fcmService});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      //Quite el debug mode
       debugShowCheckedModeBanner: false,
 
-      // Mensajes?
       scaffoldMessengerKey: NotificationsService.messengerKey,
+      navigatorKey: FcmService.navigatorKey,
 
-      //Cambie el Titulo
       title: 'Peliculas App',
 
       home: const _AuthGateScreen(),
 
-      //Defino las Rutas posibles de mi aplicacion
       routes: {
         'login': (_) => const LoginScreen(),
         'usuario': (_) => const UsuarioScreen(),
         'movies': (_) => const MoviesShowcaseScreen(),
-        // 'home': (_) => const HomeScreen(),
         'detail': (_) => const DetailsScreen(),
         'movieQrGenerate': (_) => const MovieQrGenerateScreen(),
         'qrScanner': (_) => const QrScanScreen(),
@@ -201,24 +198,11 @@ class MyApp extends StatelessWidget {
         'qrReadMap': (_) => const QrReadMapScreen(),
         'heroDetail': (_) => const HeroDetailScreen(),
         'episodes': (_) => const EpisodesScreen(),
-        // 'list': (_) => const ListviewScreen(),
-        // 'swiper': (_) => const SwiperScreen(),
       },
 
       theme: ThemeData.dark().copyWith(
         appBarTheme: AppBarTheme(backgroundColor: Colors.indigo),
       ),
-
-      /*
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('Material App Bar'),
-        ),
-        body: const Center(
-          child: Text('Hello World'),
-        ),
-      ),
-      */
     );
   }
 }
@@ -240,6 +224,8 @@ class _AuthGateScreenState extends State<_AuthGateScreen> {
       context,
       listen: false,
     ).isLoggedIn();
+
+    FcmService().checkInitialMessage();
   }
 
   @override
